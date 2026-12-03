@@ -2,15 +2,15 @@ $ npx vitest run
 
  RUN  v5.1.2 E:/AI接单/Clawhunt-4/delivery/work/2152/repo
 
- ✓ tests/tag-removal-refresh.test.ts (4 tests) 11ms
- ✓ tests/serialize-roundtrip.test.ts (6 tests) 15ms
- ✓ tests/facets-debounce.test.ts (5 tests) 26ms
- ✓ tests/selection-limits.test.ts (5 tests) 15ms
- ✓ tests/facets-counts.test.ts (5 tests) 10ms
+ ✓ tests/selection-limits.test.ts (5 tests) 23ms
+ ✓ tests/serialize-roundtrip.test.ts (9 tests) 30ms
+ ✓ tests/facets-debounce.test.ts (5 tests) 37ms
+ ✓ tests/tag-removal-refresh.test.ts (4 tests) 18ms
+ ✓ tests/facets-counts.test.ts (5 tests) 15ms
 
  Test Files  5 passed (5)
-      Tests  25 passed (25)
-   Start at  02:52:51
-   Duration  1.21s (import 42%, tests 22%, transform 21%, worker 15%)
+      Tests  28 passed (28)
+   Start at  04:08:24
+   Duration  1.93s (import 42%, transform 23%, tests 21%, worker 13%, environment 1%)
 
 # exit code: 0

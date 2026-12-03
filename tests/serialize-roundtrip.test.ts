@@ -3,9 +3,11 @@ import { RESOURCES } from '../miniprogram/mock/resources';
 import { buildFacets } from '../miniprogram/services/facets-api';
 import {
   buildSharePath,
+  createResourceFilterStore,
   createEmptySelection,
   fromPageParams,
   parseFilter,
+  FILTER_GROUPS,
   sanitizeSelection,
   selectionEquals,
   serializeFilter,
@@ -88,5 +90,50 @@ describe('AC3 filter state serialises into page parameters and restores fully', 
     expect(clean.street.length).toBe(10);
     expect(clean.street.indexOf('xingang_street')).toBe(-1);
     expect(JSON.stringify(sanitizeSelection(clean, groups))).toBe(JSON.stringify(clean));
+  });
+it('ignores an unknown group prefix instead of throwing or polluting the selection', function () {
+    expect(function () { parseFilter('zz.a;qq.b;zz.;cat.space_rental'); }).not.toThrow();
+    expect(parseFilter('zz.a;qq.b;zz.')).toEqual(createEmptySelection());
+    expect(parseFilter('rt.meeting_room;zz.x;ind.digital_economy')).toEqual({
+      resourceType: 'meeting_room',
+      category: [],
+      industry: ['digital_economy'],
+      street: [],
+    });
+    expect(parseFilter('st.' + 'x'.repeat(80))).toEqual(createEmptySelection());
+    expect(parseFilter('ind.a|b|c|d|e|f').industry.length).toBe(5);
+  });
+
+  it('drops values outside the facets whitelist and keeps the legal ones', function () {
+    const groups = buildFacets(createEmptySelection(), RESOURCES).groups;
+    const dirty = parseFilter(
+      'rt.not_a_type;cat.space_rental|ghost_category;ind.digital_economy|not_an_industry;st.yunxi_street|ghost_street'
+    );
+    const clean = sanitizeSelection(dirty, groups);
+    expect(clean.resourceType).toBe('');
+    expect(clean.category).toEqual(['space_rental']);
+    expect(clean.industry).toEqual(['digital_economy']);
+    expect(clean.street).toEqual(['yunxi_street']);
+    expect(FILTER_GROUPS).toEqual(['resourceType', 'category', 'industry', 'street']);
+    expect(Object.keys(clean).sort()).toEqual(FILTER_GROUPS.slice().sort());
+  });
+
+  it('store.restore discards tampered page parameters before the first list load', function () {
+    const store = createResourceFilterStore();
+    let changes = 0;
+    store.onChange(function () { changes += 1; });
+    const payload = buildFacets(createEmptySelection(), RESOURCES);
+    const tampered = parseFilter('rt.live_studio;cat.brand_service|ghost;ind.digital_economy;st.ghost_street');
+    const safe = store.restore(tampered, payload);
+    expect(safe).toEqual({
+      resourceType: 'live_studio',
+      category: ['brand_service'],
+      industry: ['digital_economy'],
+      street: [],
+    });
+    expect(store.selection).toEqual(safe);
+    expect(store.total).toBe(42);
+    expect(changes).toBe(1);
+    expect(store.refreshes).toBe(0);
   });
 });

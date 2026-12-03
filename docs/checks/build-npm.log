@@ -2,19 +2,17 @@ $ npm run build
 
 > clawhunt-2152-resource-filter-panel@1.0.0 build
 > node scripts/build-npm.mjs
-
 {
   "ok": true,
   "tool": "build_npm",
   "clientName": "dsh-5",
   "result": {
-    "cost": 35296,
+    "cost": 10052,
     "warnings": []
   }
 }
 [wechatide] skill-call: client=dsh-5 tool=build_npm
-[build:npm] miniprogram_npm rebuilt for E:/AI接单/Clawhunt-4/delivery/work/2152/repo
+[build:npm] miniprogram_npm rebuilt for E:\AI接单\Clawhunt-4\delivery\work\2152\repo
 
-# produced files: 1191, produced bytes: 1533408
-# measured by: Get-ChildItem miniprogram/miniprogram_npm -Recurse -File
 # exit code: 0
+# output: 1191 files, 1533408 bytes under miniprogram/miniprogram_npm

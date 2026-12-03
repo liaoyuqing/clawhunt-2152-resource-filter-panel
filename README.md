@@ -9,7 +9,7 @@
 - 共享状态 `stores/resource-filter.ts`：单例 `filterStore`，列表页与地图页共用；支持序列化成页面参数并完整还原。
 - 列表页 `pages/resource-list`：已选条件条（横向滚动 + 关闭按钮）、筛选角标、列表刷新计数与最近触发原因。
 - 模拟接口 `services/facets-api.ts` / `services/resource-api.ts`：42 条虚构资源，facets 计数与列表 total 同源计算。
-- 单测 `tests/`：25 个用例，覆盖 300ms 防抖、分组计数、上限 5/10、置灰拦截、条件条删除刷新、序列化往返（含分隔符转义）。
+- 单测 `tests/`：28 个用例，覆盖 300ms 防抖、分组计数、上限 5/10、置灰拦截、条件条删除刷新、序列化往返（含分隔符转义），以及分组键与 facets 取值白名单。
 
 ## 目录
 
@@ -38,7 +38,7 @@ docs/checks/                    类型检查/单测/构建日志与状态记录
 ```
 npm install          # 安装依赖
 npm run typecheck    # tsc --noEmit，退出码 0
-npm test             # vitest run，5 个文件 25 个用例
+npm test             # vitest run，5 个文件 28 个用例
 npm run build        # 调用微信开发者工具 CLI 重新构建 miniprogram_npm
 ```
 

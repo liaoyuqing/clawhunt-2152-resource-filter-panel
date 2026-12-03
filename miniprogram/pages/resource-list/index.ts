@@ -78,7 +78,6 @@ Page({
     if (offChange) offChange();
     if (offRefresh) offRefresh();
     const restored = fromPageParams(options || {});
-    filterStore.hydrate(restored);
     const page = this;
     offChange = filterStore.onChange(function (snapshot) {
       page.setData({
@@ -93,11 +92,11 @@ Page({
     const openPanel = !!(options && options.open === '1');
     const anchor = (options && options.anchor) || '';
     requestFacets(restored).then(function (payload) {
-      filterStore.setFacets(payload);
+      const safe = filterStore.restore(restored, payload);
       page.setData({
         facets: payload.groups,
         facetTotal: payload.total,
-        selection: restored,
+        selection: safe,
         panelAnchor: anchor,
       });
       page.reloadList('load');

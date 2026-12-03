@@ -14,3 +14,6 @@ AC3	脏值裁剪	未知取值被丢弃，行业裁到 5、街道裁到 10	saniti
 补充	300ms 防抖	299ms 不请求，300ms 请求一次，连点只保留最后一次	假时钟下 299ms 请求次数 0、300ms 为 1；连点 3 次后请求 1 次且参数为最后点击值；flush 立即执行、cancel 后不执行	tests/facets-debounce.test.ts；docs/checks/unit-tests.log
 补充	上限 5 / 10	行业第 6 个、街道第 11 个被拦截	toggle 返回 blocked=limit，选择数量停在 5 / 10；资源类型再次点击同一值则清空	tests/selection-limits.test.ts；docs/checks/unit-tests.log
 补充	facets 计数口径	总数等于列表接口 total，自身分组不参与过滤	空条件下 total 42 与列表 42 相等；共享工位 + 数字经济 后 facets total 与列表 total 均为 7；同组多选时其它资源类型计数仍为 18 / 12	tests/facets-counts.test.ts；docs/checks/unit-tests.log
+AC3	未知分组前缀	解析返回空选择且不抛错	parseFilter('zz.a;qq.b;zz.') 得 {resourceType:'',category:[],industry:[],street:[]}；rt/ind 合法段仍保留	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
+AC3	取值白名单	白名单外取值被丢弃且保留合法值	sanitizeSelection 后 category=['space_rental']、industry=['digital_economy']、street=['yunxi_street']，ghost_* 全部消失	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
+AC3	页面参数落地前校验	篡改参数不进入共享状态与列表请求	store.restore 返回合法选择、store.total=42、onChange 触发 1 次、store.refreshes=0	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log

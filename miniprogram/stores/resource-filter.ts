@@ -20,6 +20,8 @@ const PREFIX_GROUP: Record<string, FilterGroupKey> = {
   st: 'street',
 };
 
+export const FILTER_GROUPS: FilterGroupKey[] = ['resourceType', 'category', 'industry', 'street'];
+
 const GROUP_TITLE: Record<FilterGroupKey, string> = {
   resourceType: '资源类型',
   category: '资源分类',
@@ -56,6 +58,7 @@ export function limitOf(group: FilterGroupKey): number {
 export const GROUP_SEP = ';';
 export const VALUE_SEP = '|';
 export const ESCAPE_CHAR = '\\';
+export const MAX_VALUE_LENGTH = 64;
 
 function escapeValue(value: string): string {
   let out = '';
@@ -125,13 +128,15 @@ export function parseFilter(raw: string): FilterSelection {
     const dot = head.indexOf('.');
     const prefix = dot >= 0 ? head.substring(0, dot) : head;
     const group = PREFIX_GROUP[prefix];
-    if (!group) continue;
+    if (!group || FILTER_GROUPS.indexOf(group) < 0) continue;
     const rawValues: string[] = [];
     if (dot >= 0) rawValues.push(head.substring(dot + 1));
     for (let j = 1; j < tokens.length; j += 1) rawValues.push(tokens[j]);
-    const values = rawValues
+    let values = rawValues
       .map(unescapeValue)
-      .filter(function (token) { return token.length > 0; });
+      .filter(function (token) { return token.length > 0 && token.length <= MAX_VALUE_LENGTH; });
+    const cap = group === 'industry' || group === 'street' ? limitOf(group) : 0;
+    if (cap > 0 && values.length > cap) values = values.slice(0, cap);
     if (group === 'resourceType') {
       out.resourceType = values[0] || '';
     } else if (group === 'category') {
@@ -174,7 +179,9 @@ export function sanitizeSelection(selection: FilterSelection, groups: FacetGroup
   const out = createEmptySelection();
   const known: Record<string, string[]> = {};
   for (let i = 0; i < groups.length; i += 1) {
-    known[groups[i].key] = groups[i].options.map(function (option) { return option.value; });
+    const key = groups[i].key;
+    if (FILTER_GROUPS.indexOf(key) < 0) continue;
+    known[key] = groups[i].options.map(function (option) { return option.value; });
   }
   if (selection.resourceType && (known.resourceType || []).indexOf(selection.resourceType) >= 0) {
     out.resourceType = selection.resourceType;
@@ -190,6 +197,10 @@ export function sanitizeSelection(selection: FilterSelection, groups: FacetGroup
   out.category = keep('category', selection.category, 99);
   out.industry = keep('industry', selection.industry, INDUSTRY_LIMIT);
   out.street = keep('street', selection.street, STREET_LIMIT);
+  const keys = Object.keys(out);
+  for (let i = 0; i < keys.length; i += 1) {
+    if (FILTER_GROUPS.indexOf(keys[i] as FilterGroupKey) < 0) delete (out as unknown as Record<string, unknown>)[keys[i]];
+  }
   return out;
 }
 
@@ -292,8 +303,20 @@ export class ResourceFilterStore {
   }
 
   hydrate(selection: FilterSelection): void {
-    this.state = cloneSelection(selection);
+    const next = this.groups.length > 0 ? sanitizeSelection(selection, this.groups) : selection;
+    this.state = cloneSelection(next);
     this.emitChange();
+  }
+
+  // Applies a restored selection only after the facets whitelist has arrived, so a
+  // tampered page parameter can never reach the list request or the shared state.
+  restore(selection: FilterSelection, payload: FacetsPayload): FilterSelection {
+    const safe = sanitizeSelection(selection, payload.groups);
+    this.groups = payload.groups;
+    this.totalCount = payload.total;
+    this.state = safe;
+    this.emitChange();
+    return cloneSelection(safe);
   }
 
   toggle(group: FilterGroupKey, value: string): ToggleResult {
