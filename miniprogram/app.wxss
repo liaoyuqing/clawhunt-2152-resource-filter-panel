@@ -1,0 +1,10 @@
+page {
+  background: #f4f5f7;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 28rpx;
+}
+
+.page-shell {
+  padding: 0 24rpx 40rpx;
+}

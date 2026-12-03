@@ -1,0 +1,330 @@
+import type { FacetGroup, FacetsPayload, FilterChip, FilterGroupKey, FilterSelection } from '../types/filter';
+
+export type { FacetGroup, FilterChip, FilterGroupKey, FilterSelection } from '../types/filter';
+
+export const INDUSTRY_LIMIT = 5;
+export const STREET_LIMIT = 10;
+export const FACETS_DEBOUNCE_MS = 300;
+
+const GROUP_PREFIX: Record<FilterGroupKey, string> = {
+  resourceType: 'rt',
+  category: 'cat',
+  industry: 'ind',
+  street: 'st',
+};
+
+const PREFIX_GROUP: Record<string, FilterGroupKey> = {
+  rt: 'resourceType',
+  cat: 'category',
+  ind: 'industry',
+  st: 'street',
+};
+
+const GROUP_TITLE: Record<FilterGroupKey, string> = {
+  resourceType: '资源类型',
+  category: '资源分类',
+  industry: '行业标签',
+  street: '所在街道',
+};
+
+export function createEmptySelection(): FilterSelection {
+  return { resourceType: '', category: [], industry: [], street: [] };
+}
+
+export function cloneSelection(selection: FilterSelection): FilterSelection {
+  return {
+    resourceType: selection.resourceType,
+    category: selection.category.slice(),
+    industry: selection.industry.slice(),
+    street: selection.street.slice(),
+  };
+}
+
+export function valuesOf(selection: FilterSelection, group: FilterGroupKey): string[] {
+  if (group === 'resourceType') return selection.resourceType ? [selection.resourceType] : [];
+  if (group === 'category') return selection.category;
+  if (group === 'industry') return selection.industry;
+  return selection.street;
+}
+
+export function limitOf(group: FilterGroupKey): number {
+  if (group === 'industry') return INDUSTRY_LIMIT;
+  if (group === 'street') return STREET_LIMIT;
+  return 0;
+}
+
+export function serializeFilter(selection: FilterSelection): string {
+  const parts: string[] = [];
+  if (selection.resourceType) parts.push(GROUP_PREFIX.resourceType + '.' + selection.resourceType);
+  if (selection.category.length > 0) parts.push(GROUP_PREFIX.category + '.' + selection.category.join('.'));
+  if (selection.industry.length > 0) parts.push(GROUP_PREFIX.industry + '.' + selection.industry.join('.'));
+  if (selection.street.length > 0) parts.push(GROUP_PREFIX.street + '.' + selection.street.join('.'));
+  return parts.join(';');
+}
+
+export function parseFilter(raw: string): FilterSelection {
+  const out = createEmptySelection();
+  if (!raw) return out;
+  const segments = raw.split(';');
+  for (let i = 0; i < segments.length; i += 1) {
+    const tokens = segments[i].split('.');
+    const group = PREFIX_GROUP[tokens[0]];
+    if (!group) continue;
+    const values = tokens.slice(1).filter(function (token) { return token.length > 0; });
+    if (group === 'resourceType') {
+      out.resourceType = values[0] || '';
+    } else if (group === 'category') {
+      out.category = values;
+    } else if (group === 'industry') {
+      out.industry = values;
+    } else {
+      out.street = values;
+    }
+  }
+  return out;
+}
+
+export function toPageParams(selection: FilterSelection): Record<string, string> {
+  return { f: serializeFilter(selection) };
+}
+
+export function fromPageParams(params: Record<string, string | undefined>): FilterSelection {
+  const raw = params && params.f ? params.f : '';
+  if (!raw) return createEmptySelection();
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch (err) {
+    decoded = raw;
+  }
+  return parseFilter(decoded);
+}
+
+export function buildSharePath(basePath: string, selection: FilterSelection): string {
+  const serialized = serializeFilter(selection);
+  return serialized ? basePath + '?f=' + serialized : basePath;
+}
+
+export function selectionEquals(a: FilterSelection, b: FilterSelection): boolean {
+  return serializeFilter(a) === serializeFilter(b);
+}
+
+export function sanitizeSelection(selection: FilterSelection, groups: FacetGroup[]): FilterSelection {
+  const out = createEmptySelection();
+  const known: Record<string, string[]> = {};
+  for (let i = 0; i < groups.length; i += 1) {
+    known[groups[i].key] = groups[i].options.map(function (option) { return option.value; });
+  }
+  if (selection.resourceType && (known.resourceType || []).indexOf(selection.resourceType) >= 0) {
+    out.resourceType = selection.resourceType;
+  }
+  function keep(group: FilterGroupKey, values: string[], limit: number): string[] {
+    const allowed = known[group] || [];
+    const unique: string[] = [];
+    for (let i = 0; i < values.length && unique.length < limit; i += 1) {
+      if (allowed.indexOf(values[i]) >= 0 && unique.indexOf(values[i]) < 0) unique.push(values[i]);
+    }
+    return unique;
+  }
+  out.category = keep('category', selection.category, 99);
+  out.industry = keep('industry', selection.industry, INDUSTRY_LIMIT);
+  out.street = keep('street', selection.street, STREET_LIMIT);
+  return out;
+}
+
+export function describeSelection(groups: FacetGroup[], selection: FilterSelection): FilterChip[] {
+  const chips: FilterChip[] = [];
+  for (let i = 0; i < groups.length; i += 1) {
+    const group = groups[i];
+    const values = valuesOf(selection, group.key);
+    for (let j = 0; j < values.length; j += 1) {
+      const value = values[j];
+      let label = value;
+      for (let k = 0; k < group.options.length; k += 1) {
+        if (group.options[k].value === value) label = group.options[k].label;
+      }
+      chips.push({
+        key: group.key + ':' + value,
+        group: group.key,
+        groupTitle: group.title || GROUP_TITLE[group.key],
+        value: value,
+        label: label,
+      });
+    }
+  }
+  return chips;
+}
+
+export type RefreshReason = 'remove-tag' | 'confirm' | 'reset';
+
+export interface ToggleResult {
+  changed: boolean;
+  blocked: '' | 'disabled' | 'limit';
+}
+
+export interface StoreSnapshot {
+  selection: FilterSelection;
+  chips: FilterChip[];
+  total: number;
+  selectedCount: number;
+}
+
+export class ResourceFilterStore {
+  private state: FilterSelection;
+  private groups: FacetGroup[] = [];
+  private totalCount = 0;
+  private refreshHandlers: Array<(reason: RefreshReason, selection: FilterSelection) => void> = [];
+  private changeHandlers: Array<(snapshot: StoreSnapshot) => void> = [];
+  private refreshCalls = 0;
+
+  constructor(initial?: FilterSelection) {
+    this.state = initial ? cloneSelection(initial) : createEmptySelection();
+  }
+
+  get selection(): FilterSelection {
+    return cloneSelection(this.state);
+  }
+
+  get facets(): FacetGroup[] {
+    return this.groups;
+  }
+
+  get total(): number {
+    return this.totalCount;
+  }
+
+  get refreshes(): number {
+    return this.refreshCalls;
+  }
+
+  snapshot(): StoreSnapshot {
+    return {
+      selection: cloneSelection(this.state),
+      chips: describeSelection(this.groups, this.state),
+      total: this.totalCount,
+      selectedCount: this.countSelected(),
+    };
+  }
+
+  onChange(handler: (snapshot: StoreSnapshot) => void): () => void {
+    this.changeHandlers.push(handler);
+    return () => {
+      this.changeHandlers = this.changeHandlers.filter(function (item) { return item !== handler; });
+    };
+  }
+
+  onRefresh(handler: (reason: RefreshReason, selection: FilterSelection) => void): () => void {
+    this.refreshHandlers.push(handler);
+    return () => {
+      this.refreshHandlers = this.refreshHandlers.filter(function (item) { return item !== handler; });
+    };
+  }
+
+  countSelected(): number {
+    return (this.state.resourceType ? 1 : 0) + this.state.category.length + this.state.industry.length + this.state.street.length;
+  }
+
+  setFacets(payload: FacetsPayload): void {
+    this.groups = payload.groups;
+    this.totalCount = payload.total;
+    this.emitChange();
+  }
+
+  hydrate(selection: FilterSelection): void {
+    this.state = cloneSelection(selection);
+    this.emitChange();
+  }
+
+  toggle(group: FilterGroupKey, value: string): ToggleResult {
+    const groupDef = this.groups.filter(function (item) { return item.key === group; })[0];
+    const selected = valuesOf(this.state, group);
+    const already = selected.indexOf(value) >= 0;
+    const limit = groupDef && groupDef.limit > 0 ? groupDef.limit : limitOf(group);
+    if (!already && group !== 'resourceType' && limit > 0 && selected.length >= limit) {
+      return { changed: false, blocked: 'limit' };
+    }
+    if (groupDef) {
+      const option = groupDef.options.filter(function (item) { return item.value === value; })[0];
+      if (!option) return { changed: false, blocked: 'disabled' };
+      if (option.disabled && !already) return { changed: false, blocked: 'disabled' };
+    }
+    if (group === 'resourceType') {
+      this.state.resourceType = already ? '' : value;
+      this.emitChange();
+      return { changed: true, blocked: '' };
+    }
+    if (already) {
+      if (group === 'category') this.state.category = selected.filter(function (item) { return item !== value; });
+      if (group === 'industry') this.state.industry = selected.filter(function (item) { return item !== value; });
+      if (group === 'street') this.state.street = selected.filter(function (item) { return item !== value; });
+      this.emitChange();
+      return { changed: true, blocked: '' };
+    }
+    if (group === 'category') this.state.category = selected.concat([value]);
+    if (group === 'industry') this.state.industry = selected.concat([value]);
+    if (group === 'street') this.state.street = selected.concat([value]);
+    this.emitChange();
+    return { changed: true, blocked: '' };
+  }
+
+  removeCondition(group: FilterGroupKey, value: string): boolean {
+    const selected = valuesOf(this.state, group);
+    if (selected.indexOf(value) < 0) return false;
+    if (group === 'resourceType') {
+      this.state.resourceType = '';
+    } else if (group === 'category') {
+      this.state.category = selected.filter(function (item) { return item !== value; });
+    } else if (group === 'industry') {
+      this.state.industry = selected.filter(function (item) { return item !== value; });
+    } else {
+      this.state.street = selected.filter(function (item) { return item !== value; });
+    }
+    this.emitChange();
+    this.emitRefresh('remove-tag');
+    return true;
+  }
+
+  applySelection(selection: FilterSelection): boolean {
+    const next = cloneSelection(selection);
+    next.industry = next.industry.slice(0, INDUSTRY_LIMIT);
+    next.street = next.street.slice(0, STREET_LIMIT);
+    const changed = !selectionEquals(this.state, next);
+    this.state = next;
+    this.emitChange();
+    return changed;
+  }
+
+  confirm(selection: FilterSelection, payload?: FacetsPayload): void {
+    this.applySelection(selection);
+    if (payload) {
+      this.groups = payload.groups;
+      this.totalCount = payload.total;
+    }
+    this.emitChange();
+    this.emitRefresh('confirm');
+  }
+
+  reset(): void {
+    this.state = createEmptySelection();
+    this.emitChange();
+    this.emitRefresh('reset');
+  }
+
+  private emitChange(): void {
+    const snapshot = this.snapshot();
+    for (let i = 0; i < this.changeHandlers.length; i += 1) this.changeHandlers[i](snapshot);
+  }
+
+  private emitRefresh(reason: RefreshReason): void {
+    this.refreshCalls += 1;
+    const selection = cloneSelection(this.state);
+    for (let i = 0; i < this.refreshHandlers.length; i += 1) this.refreshHandlers[i](reason, selection);
+  }
+}
+
+export function createResourceFilterStore(initial?: FilterSelection): ResourceFilterStore {
+  return new ResourceFilterStore(initial);
+}
+
+// Shared by the list view and the map view of the mini program.
+export const filterStore = new ResourceFilterStore();

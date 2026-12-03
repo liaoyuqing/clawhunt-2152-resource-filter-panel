@@ -1,0 +1,57 @@
+<view class="page">
+  <view class="hero">
+    <view class="hero__title">会员空间资源</view>
+    <view class="hero__sub">共 {{listTotal}} 条可用资源</view>
+  </view>
+
+  <view class="toolbar">
+    <view class="toolbar__pill" bindtap="onOpenPanel">
+      <text class="toolbar__label">筛选</text>
+      <text class="toolbar__count" wx:if="{{filterCount > 0}}">{{filterCount}}</text>
+    </view>
+    <text class="toolbar__hint" wx:if="{{filterCount === 0}}">按类型、分类、行业和街道筛选</text>
+  </view>
+
+  <scroll-view wx:if="{{chips.length > 0}}" class="chip-bar" scroll-x enable-flex>
+    <view class="chip-bar__inner">
+      <view class="chip-bar__tag" wx:for="{{chips}}" wx:key="key">
+        <t-tag
+          theme="primary"
+          variant="light"
+          size="medium"
+          closable
+          data-group="{{item.group}}"
+          data-value="{{item.value}}"
+          bind:close="onChipClose"
+        >{{item.label}}</t-tag>
+      </view>
+      <view class="chip-bar__clear" bindtap="onClearAll">清空</view>
+    </view>
+  </scroll-view>
+
+  <view class="list">
+    <view class="card" wx:for="{{items}}" wx:key="id">
+      <view class="card__head">
+        <text class="card__name">{{item.name}}</text>
+        <text class="card__badge">{{item.typeLabel}}</text>
+      </view>
+      <view class="card__meta">{{item.industryLabel}} · {{item.streetLabel}}</view>
+    </view>
+    <view class="empty" wx:if="{{items.length === 0}}">
+      <view class="empty__title">没有符合条件的资源</view>
+      <view class="empty__sub">试试移除已选条件，扩大筛选范围</view>
+    </view>
+  </view>
+
+  <view class="debug" wx:if="{{refreshCount > 0}}">列表刷新 {{refreshCount}} 次 · 最近触发 {{lastReason}}</view>
+
+  <resource-filter-panel
+    visible="{{panelVisible}}"
+    selection="{{selection}}"
+    facets="{{facets}}"
+    total="{{facetTotal}}"
+    anchor="{{panelAnchor}}"
+    bind:confirm="onPanelConfirm"
+    bind:close="onPanelClose"
+  />
+</view>

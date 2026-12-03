@@ -1,0 +1,49 @@
+.tag-picker {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tag-picker__item {
+  margin: 0 16rpx 16rpx 0;
+}
+
+.tag-picker__item.is-disabled {
+  opacity: 0.55;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  font-size: 26rpx;
+  line-height: 40rpx;
+}
+
+.chip__label {
+  margin-right: 8rpx;
+}
+
+.chip__count {
+  min-width: 34rpx;
+  height: 34rpx;
+  padding: 0 6rpx;
+  border-radius: 17rpx;
+  background: rgba(0, 0, 0, 0.06);
+  color: #646a73;
+  font-size: 20rpx;
+  line-height: 34rpx;
+  text-align: center;
+}
+
+.t-check-tag.t-is-checked .chip__count {
+  background: rgba(255, 255, 255, 0.24);
+  color: #ffffff;
+}
+
+.t-check-tag.t-is-disabled .chip__count {
+  background: #f0f1f2;
+  color: #a8abb2;
+}
+
+.t-check-tag.t-is-disabled .chip__label {
+  color: #a8abb2;
+}

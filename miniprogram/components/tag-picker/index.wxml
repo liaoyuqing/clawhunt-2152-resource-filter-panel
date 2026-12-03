@@ -1,0 +1,22 @@
+<view class="tag-picker">
+  <view
+    wx:for="{{viewOptions}}"
+    wx:key="value"
+    class="tag-picker__item {{item.disabled ? 'is-disabled' : ''}}"
+  >
+    <t-check-tag
+      checked="{{item.checked}}"
+      disabled="{{item.disabled}}"
+      content=""
+      variant="{{item.checked ? 'dark' : 'outline'}}"
+      size="medium"
+      data-value="{{item.value}}"
+      bind:click="onTap"
+    >
+      <view class="chip">
+        <text class="chip__label">{{item.label}}</text>
+        <text class="chip__count">{{item.count}}</text>
+      </view>
+    </t-check-tag>
+  </view>
+</view>

@@ -1,0 +1,98 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #ffffff;
+}
+
+.panel__head {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 32rpx 20rpx;
+  border-bottom: 1rpx solid #eef0f2;
+}
+
+.panel__title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+.panel__selected {
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: #8a8f99;
+}
+
+.panel__close {
+  margin-left: auto;
+  font-size: 26rpx;
+  color: #646a73;
+  padding: 8rpx 4rpx 8rpx 24rpx;
+}
+
+.panel__body {
+  flex: 1;
+  overflow: hidden;
+  padding: 8rpx 32rpx 0;
+  box-sizing: border-box;
+}
+
+.group {
+  padding: 24rpx 0 8rpx;
+}
+
+.group__head {
+  display: flex;
+  align-items: baseline;
+  margin-bottom: 16rpx;
+}
+
+.group__title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+.group__meta {
+  margin-left: 12rpx;
+  font-size: 22rpx;
+  color: #9aa0a8;
+}
+
+.district {
+  margin-bottom: 8rpx;
+}
+
+.district__title {
+  margin: 12rpx 0 12rpx;
+  font-size: 24rpx;
+  color: #646a73;
+}
+
+.panel__loading {
+  padding: 12rpx 0 32rpx;
+  font-size: 22rpx;
+  color: #9aa0a8;
+}
+
+.panel__footer {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 20rpx 32rpx 40rpx;
+  border-top: 1rpx solid #eef0f2;
+  background: #ffffff;
+}
+
+.panel__reset {
+  flex: 1;
+}
+
+.panel__confirm {
+  flex: 2;
+}
+
+.panel__reset t-button, .panel__confirm t-button {
+  display: block;
+}

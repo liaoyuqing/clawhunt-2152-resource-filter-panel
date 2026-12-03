@@ -1,0 +1,8 @@
+node_modules/
+miniprogram/miniprogram_npm/
+dist/
+.venv/
+*.log
+!docs/checks/*.log
+project.private.config.json
+coverage/

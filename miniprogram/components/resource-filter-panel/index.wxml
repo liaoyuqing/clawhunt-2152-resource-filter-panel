@@ -1,0 +1,92 @@
+<t-popup
+  visible="{{visible}}"
+  placement="bottom"
+  custom-style="height: 80vh; border-radius: 24rpx 24rpx 0 0; background: #ffffff; overflow: hidden;"
+  bind:visible-change="onPopupChange"
+>
+  <view class="panel">
+    <view class="panel__head">
+      <view class="panel__title">筛选资源</view>
+      <view class="panel__selected">已选 {{selectedCount}} 项</view>
+      <view class="panel__close" bindtap="onCloseTap">关闭</view>
+    </view>
+
+    <scroll-view class="panel__body" scroll-y scroll-into-view="{{scrollTarget}}" scroll-with-animation="{{false}}">
+      <view class="group" id="group-resourceType" wx:if="{{typeGroup}}">
+        <view class="group__head">
+          <text class="group__title">资源类型</text>
+          <text class="group__meta">单选</text>
+        </view>
+        <tag-picker
+          options="{{typeGroup.options}}"
+          value="{{draftValues.resourceType}}"
+          mode="single"
+          group-key="resourceType"
+          bind:change="onPickerChange"
+          bind:blocked="onPickerBlocked"
+        />
+      </view>
+
+      <view class="group" id="group-category" wx:if="{{categoryGroup}}">
+        <view class="group__head">
+          <text class="group__title">资源分类</text>
+          <text class="group__meta">多选</text>
+        </view>
+        <tag-picker
+          options="{{categoryGroup.options}}"
+          value="{{draftValues.category}}"
+          mode="multiple"
+          group-key="category"
+          bind:change="onPickerChange"
+          bind:blocked="onPickerBlocked"
+        />
+      </view>
+
+      <view class="group" id="group-industry" wx:if="{{industryGroup}}">
+        <view class="group__head">
+          <text class="group__title">行业标签</text>
+          <text class="group__meta">{{draftValues.industry.length}}/5</text>
+        </view>
+        <tag-picker
+          options="{{industryGroup.options}}"
+          value="{{draftValues.industry}}"
+          mode="multiple"
+          limit="{{5}}"
+          group-key="industry"
+          bind:change="onPickerChange"
+          bind:blocked="onPickerBlocked"
+        />
+      </view>
+
+      <view class="group" id="group-street" wx:if="{{sections.length > 0}}">
+        <view class="group__head">
+          <text class="group__title">所在街道</text>
+          <text class="group__meta">{{draftValues.street.length}}/10</text>
+        </view>
+        <view wx:for="{{sections}}" wx:key="district" class="district">
+          <view class="district__title">{{item.districtLabel}}</view>
+          <tag-picker
+            options="{{item.options}}"
+            value="{{draftValues.street}}"
+            mode="multiple"
+            limit="{{10}}"
+            group-key="street"
+            bind:change="onPickerChange"
+            bind:blocked="onPickerBlocked"
+          />
+        </view>
+      </view>
+
+      <view class="panel__loading" wx:if="{{loading}}">正在更新数量…</view>
+    </scroll-view>
+
+    <view class="panel__footer">
+      <view class="panel__reset">
+        <t-button theme="default" variant="outline" size="large" bind:tap="onReset">重置</t-button>
+      </view>
+      <view class="panel__confirm">
+        <t-button theme="primary" size="large" bind:tap="onConfirm">查看 {{panelTotal}} 条资源</t-button>
+      </view>
+    </view>
+  </view>
+</t-popup>

@@ -1,0 +1,21 @@
+{
+  "name": "clawhunt-2152-resource-filter-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Member space mini program: resource filter panel, store and evidence",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build:npm": "node scripts/build-npm.mjs",
+    "build": "node scripts/build-npm.mjs",
+    "verify": "npm run typecheck && npm run test"
+  },
+  "dependencies": {
+    "tdesign-miniprogram": "^1.18.0"
+  },
+  "devDependencies": {
+    "miniprogram-api-typings": "^5.3.1",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  }
+}
