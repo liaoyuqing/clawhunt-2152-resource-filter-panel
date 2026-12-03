@@ -82,4 +82,25 @@ describe('AC2 remove one chip from the selected-condition bar', function () {
     expect(store.removeCondition('category', 'policy_service')).toBe(false);
     expect(calls.length).toBe(0);
   });
+  it('removes one bar chip and refreshes the list exactly once', function () {
+    const store = new ResourceFilterStore();
+    store.setFacets(buildFacets(createEmptySelection(), RESOURCES));
+    store.applySelection({
+      resourceType: '',
+      category: ['space_rental', 'brand_service'],
+      industry: ['digital_economy'],
+      street: [],
+    });
+    const calls: RefreshReason[] = [];
+    store.onRefresh(function (reason) {
+      calls.push(reason);
+    });
+    const before = queryResources(store.selection, RESOURCES).total;
+    store.removeCondition('category', 'space_rental');
+    expect(store.selection.category).toEqual(['brand_service']);
+    expect(calls).toEqual(['remove-tag']);
+    expect(store.refreshes).toBe(1);
+    expect(before).toBe(7);
+    expect(queryResources(store.selection, RESOURCES).total).toBe(3);
+  });
 });

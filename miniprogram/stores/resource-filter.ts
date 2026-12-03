@@ -64,13 +64,14 @@ function escapeValue(value: string): string {
   let out = '';
   for (let i = 0; i < value.length; i += 1) {
     const ch = value.charAt(i);
-    if (ch === ESCAPE_CHAR || ch === VALUE_SEP || ch === GROUP_SEP) out += ESCAPE_CHAR + ch;
+    if (ch === ESCAPE_CHAR || ch === VALUE_SEP || ch === GROUP_SEP || ch === '.') out += ESCAPE_CHAR + ch;
     else out += ch;
   }
   return out;
 }
 
-function unescapeValue(raw: string): string {
+export function unescapeValue(raw: string): string {
+  // A trailing lone backslash stays a literal backslash, never dropped.
   let out = '';
   for (let i = 0; i < raw.length; i += 1) {
     const ch = raw.charAt(i);
@@ -85,6 +86,7 @@ function unescapeValue(raw: string): string {
 }
 
 function splitEscaped(raw: string, sep: string): string[] {
+  // Same trailing-backslash rule: a lone final backslash is carried verbatim.
   const parts: string[] = [];
   let current = '';
   for (let i = 0; i < raw.length; i += 1) {
@@ -103,6 +105,17 @@ function splitEscaped(raw: string, sep: string): string[] {
   }
   parts.push(current);
   return parts;
+}
+
+function indexOfStructureDot(head: string): number {
+  for (let i = 0; i < head.length; i += 1) {
+    if (head.charAt(i) === ESCAPE_CHAR) {
+      i += 1;
+      continue;
+    }
+    if (head.charAt(i) === '.') return i;
+  }
+  return -1;
 }
 
 function encodeValues(prefix: string, values: string[]): string {
@@ -125,7 +138,7 @@ export function parseFilter(raw: string): FilterSelection {
   for (let i = 0; i < segments.length; i += 1) {
     const tokens = splitEscaped(segments[i], VALUE_SEP);
     const head = tokens[0];
-    const dot = head.indexOf('.');
+    const dot = indexOfStructureDot(head);
     const prefix = dot >= 0 ? head.substring(0, dot) : head;
     const group = PREFIX_GROUP[prefix];
     if (!group || FILTER_GROUPS.indexOf(group) < 0) continue;
@@ -197,10 +210,6 @@ export function sanitizeSelection(selection: FilterSelection, groups: FacetGroup
   out.category = keep('category', selection.category, 99);
   out.industry = keep('industry', selection.industry, INDUSTRY_LIMIT);
   out.street = keep('street', selection.street, STREET_LIMIT);
-  const keys = Object.keys(out);
-  for (let i = 0; i < keys.length; i += 1) {
-    if (FILTER_GROUPS.indexOf(keys[i] as FilterGroupKey) < 0) delete (out as unknown as Record<string, unknown>)[keys[i]];
-  }
   return out;
 }
 

@@ -10,6 +10,7 @@ import {
   FILTER_GROUPS,
   sanitizeSelection,
   selectionEquals,
+  unescapeValue,
   serializeFilter,
   toPageParams,
   type FilterSelection,
@@ -135,5 +136,40 @@ it('ignores an unknown group prefix instead of throwing or polluting the selecti
     expect(store.total).toBe(42);
     expect(changes).toBe(1);
     expect(store.refreshes).toBe(0);
+  });
+
+  it('escapes a dot inside a value so the prefix dot stays the only separator', function () {
+    const dotted: FilterSelection = {
+      resourceType: 'a.b',
+      category: ['x.y', 'plain'],
+      industry: [],
+      street: [],
+    };
+    const serialized = serializeFilter(dotted);
+    expect(serialized).toBe('rt.a\\.b;cat.x\\.y|plain');
+    expect(parseFilter(serialized)).toEqual(dotted);
+    expect(parseFilter('rt.a\\.b')).toEqual({
+      resourceType: 'a.b',
+      category: [],
+      industry: [],
+      street: [],
+    });
+  });
+
+  it('treats a trailing lone backslash as a literal backslash', function () {
+    expect(unescapeValue('a\\')).toBe('a\\');
+    expect(parseFilter('rt.a\\')).toEqual({
+      resourceType: 'a\\',
+      category: [],
+      industry: [],
+      street: [],
+    });
+    const tailed: FilterSelection = {
+      resourceType: 'ends\\',
+      category: ['x\\'],
+      industry: [],
+      street: [],
+    };
+    expect(parseFilter(serializeFilter(tailed))).toEqual(tailed);
   });
 });

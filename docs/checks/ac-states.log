@@ -17,3 +17,5 @@ AC3	脏值裁剪	未知取值被丢弃，行业裁到 5、街道裁到 10	saniti
 AC3	未知分组前缀	解析返回空选择且不抛错	parseFilter('zz.a;qq.b;zz.') 得 {resourceType:'',category:[],industry:[],street:[]}；rt/ind 合法段仍保留	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
 AC3	取值白名单	白名单外取值被丢弃且保留合法值	sanitizeSelection 后 category=['space_rental']、industry=['digital_economy']、street=['yunxi_street']，ghost_* 全部消失	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
 AC3	页面参数落地前校验	篡改参数不进入共享状态与列表请求	store.restore 返回合法选择、store.total=42、onChange 触发 1 次、store.refreshes=0	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
+AC3	取值含点号	取值内点号被转义，只有前缀后的结构点作分隔	序列化得 rt.a\.b;cat.x\.y|plain；parseFilter('rt.a\.b') 得 resourceType 'a.b'；往返 toEqual 成立	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
+AC3	尾部孤立反斜杠	末尾单个反斜杠按字面保留，不视为转义前缀也不丢字符	unescapeValue('a\\') 得 'a\\'（非空串）；parseFilter('rt.a\\') 得 resourceType 'a\\'；以反斜杠结尾的取值往返相等	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
