@@ -9,7 +9,7 @@
 - 共享状态 `stores/resource-filter.ts`：单例 `filterStore`，列表页与地图页共用；支持序列化成页面参数并完整还原。
 - 列表页 `pages/resource-list`：已选条件条（横向滚动 + 关闭按钮）、筛选角标、列表刷新计数与最近触发原因。
 - 模拟接口 `services/facets-api.ts` / `services/resource-api.ts`：42 条虚构资源，facets 计数与列表 total 同源计算。
-- 单测 `tests/`：24 个用例，覆盖 300ms 防抖、分组计数、上限 5/10、置灰拦截、条件条删除刷新、序列化往返。
+- 单测 `tests/`：25 个用例，覆盖 300ms 防抖、分组计数、上限 5/10、置灰拦截、条件条删除刷新、序列化往返（含分隔符转义）。
 
 ## 目录
 
@@ -38,7 +38,7 @@ docs/checks/                    类型检查/单测/构建日志与状态记录
 ```
 npm install          # 安装依赖
 npm run typecheck    # tsc --noEmit，退出码 0
-npm test             # vitest run，5 个文件 24 个用例
+npm test             # vitest run，5 个文件 25 个用例
 npm run build        # 调用微信开发者工具 CLI 重新构建 miniprogram_npm
 ```
 
@@ -50,11 +50,13 @@ npm run build        # 调用微信开发者工具 CLI 重新构建 miniprogram_
 
 | 参数 | 含义 | 示例 |
 | --- | --- | --- |
-| `f` | 筛选状态序列化串，分组之间用 `;`，同组取值之间用 `.` | `f=rt.meeting_room;cat.space_rental.brand_service;ind.digital_economy;st.yunxi_street` |
+| `f` | 筛选状态序列化串：分组之间 `;`，分组前缀之后 `.`，同组取值之间 `|`；取值内的 `\`、`|`、`;` 前置 `\` 转义 | `f=rt.meeting_room;cat.space_rental|brand_service;ind.digital_economy;st.yunxi_street` |
 | `open` | `1` 表示进入页面即展开面板 | `open=1` |
 | `anchor` | 面板展开后滚动到指定分组：`category` / `industry` / `street` | `anchor=industry` |
 
-序列化分组前缀：`rt` 资源类型、`cat` 资源分类、`ind` 行业标签、`st` 所在街道。分享路径由 `buildSharePath` 生成，`fromPageParams` 解析时会丢弃未知值并把行业裁剪到 5、街道裁剪到 10。
+序列化分组前缀：`rt` 资源类型、`cat` 资源分类、`ind` 行业标签、`st` 所在街道。分享路径由 `buildSharePath` 生成（`f` 值整体走 `encodeURIComponent`），`fromPageParams` 解析时会丢弃未知值并把行业裁剪到 5、街道裁剪到 10。
+
+分隔符与转义：`. ` 只在分组前缀之后出现一次，`|` 分隔同组取值，`;` 分隔分组；取值内部若出现 `\`、`|`、`;` 则各自前置 `\` 转义（`a|b` 写成 `a\|b`）。解析先按未转义的 `;` / `|` 切分、再逐段去转义，所以含分隔符的取值也能完整还原。选 `|` 是因为本项目取值都是 `digital_economy` 这类标识符，本就不含 `|`；转义层是第二道保险，脏取值也不会串位。
 
 ## 计数与交互规则
 
@@ -78,3 +80,4 @@ npm run build        # 调用微信开发者工具 CLI 重新构建 miniprogram_
 - 接口为本地模拟（`services/*` 中的 transport 可替换成 `wx.request`），没有真实后端联调。
 - 面板展开定位使用 `scroll-into-view`，面板内容超出一屏时需要手动滚动查看底部街道分组。
 - 地图页只共享同一份 store，未在此仓库内实现地图页面本身。
+- 本机取证时 `simulator_screenshot` 需先 `close_project_window` 再 `open_project_window`：窗口刚打开时 automator 未就绪，截图会报 `waitForAutomatorReady timeout`；`--query` 经 cmd.exe 包装时 `&` 会被当命令分隔符截断，直调 `E:\微信web开发者工具\微信开发者工具.exe` 可避免，`;` / `|` 分别编码 %3B / %7C。

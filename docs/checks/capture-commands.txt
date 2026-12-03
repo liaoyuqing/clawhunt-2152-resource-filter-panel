@@ -1,20 +1,25 @@
 # 取证命令（微信开发者工具 CLI，客户端隔离名 dsh-5）
-# 每条命令执行前设置 $env:USERPROFILE='C:\Users\Administrator'
+# 每条命令执行前设置 $env:USERPROFILE='C:\Users\Administrator' 与 $env:ELECTRON_RUN_AS_NODE='1'
+# 本机实测直接调用开发者工具自带 Electron（等价于 wechatide.cmd 包装器）：
+#   & 'E:\微信web开发者工具\微信开发者工具.exe' <bootstrap.js> -c dsh-5 <tool> ...
+# 直调可避免 cmd.exe 把 --query 里的 & 当命令分隔符截断；; 仍编码为 %3B，| 编码为 %7C。
 
 wechatide -c dsh-5 project_import --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo
 wechatide -c dsh-5 build_npm --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo
+# 截图前必须先关闭再重开项目窗口，否则 simulator_screenshot 报 waitForAutomatorReady timeout
+wechatide -c dsh-5 close_project_window --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo
 wechatide -c dsh-5 open_project_window --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo
 
 # 图 1 面板展开
 wechatide -c dsh-5 simulator_open_page --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --page pages/resource-list/index --query "open=1"
 wechatide -c dsh-5 simulator_screenshot --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --path E:\AI接单\Clawhunt-4\delivery\work\2152\repo\docs\evidence\ac1-panel-expanded.png --wait 4 --optimize false
 
-# 图 2 0 数量置灰（共享工位 + 数字经济，定位到资源分类分组；& 需用 cmd /c 双引号包裹，; 编码为 %3B）
+# 图 2 0 数量置灰（共享工位 + 数字经济，定位到资源分类分组；& 需用 cmd /c 双引号包裹，; 编码为 %3B，| 编码为 %7C）
 wechatide -c dsh-5 simulator_open_page --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --page pages/resource-list/index --query "f=rt.coworking_desk%3Bind.digital_economy&open=1&anchor=category"
 wechatide -c dsh-5 simulator_screenshot --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --path E:\AI接单\Clawhunt-4\delivery\work\2152\repo\docs\evidence\ac1-zero-count-disabled.png --wait 4 --optimize false
 
 # 图 3 已选条件条（面板关闭，5 个条件）
-wechatide -c dsh-5 simulator_open_page --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --page pages/resource-list/index --query "f=rt.meeting_room;cat.space_rental.brand_service;ind.digital_economy;st.yunxi_street"
+wechatide -c dsh-5 simulator_open_page --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --page pages/resource-list/index --query "f=rt.meeting_room%3Bcat.space_rental%7Cbrand_service%3Bind.digital_economy%3Bst.yunxi_street"
 wechatide -c dsh-5 simulator_screenshot --project E:\AI接单\Clawhunt-4\delivery\work\2152\repo --path E:\AI接单\Clawhunt-4\delivery\work\2152\repo\docs\evidence\ac1-selected-bar.png --wait 4 --optimize false
 
 # 三张图实测返回：success true，imageWidth 440，imageHeight 951，optimize false 输出原始 PNG

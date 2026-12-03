@@ -53,24 +53,85 @@ export function limitOf(group: FilterGroupKey): number {
   return 0;
 }
 
+export const GROUP_SEP = ';';
+export const VALUE_SEP = '|';
+export const ESCAPE_CHAR = '\\';
+
+function escapeValue(value: string): string {
+  let out = '';
+  for (let i = 0; i < value.length; i += 1) {
+    const ch = value.charAt(i);
+    if (ch === ESCAPE_CHAR || ch === VALUE_SEP || ch === GROUP_SEP) out += ESCAPE_CHAR + ch;
+    else out += ch;
+  }
+  return out;
+}
+
+function unescapeValue(raw: string): string {
+  let out = '';
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw.charAt(i);
+    if (ch === ESCAPE_CHAR && i + 1 < raw.length) {
+      out += raw.charAt(i + 1);
+      i += 1;
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function splitEscaped(raw: string, sep: string): string[] {
+  const parts: string[] = [];
+  let current = '';
+  for (let i = 0; i < raw.length; i += 1) {
+    const ch = raw.charAt(i);
+    if (ch === ESCAPE_CHAR && i + 1 < raw.length) {
+      current += ch + raw.charAt(i + 1);
+      i += 1;
+      continue;
+    }
+    if (ch === sep) {
+      parts.push(current);
+      current = '';
+      continue;
+    }
+    current += ch;
+  }
+  parts.push(current);
+  return parts;
+}
+
+function encodeValues(prefix: string, values: string[]): string {
+  return prefix + '.' + values.map(escapeValue).join(VALUE_SEP);
+}
+
 export function serializeFilter(selection: FilterSelection): string {
   const parts: string[] = [];
-  if (selection.resourceType) parts.push(GROUP_PREFIX.resourceType + '.' + selection.resourceType);
-  if (selection.category.length > 0) parts.push(GROUP_PREFIX.category + '.' + selection.category.join('.'));
-  if (selection.industry.length > 0) parts.push(GROUP_PREFIX.industry + '.' + selection.industry.join('.'));
-  if (selection.street.length > 0) parts.push(GROUP_PREFIX.street + '.' + selection.street.join('.'));
-  return parts.join(';');
+  if (selection.resourceType) parts.push(encodeValues(GROUP_PREFIX.resourceType, [selection.resourceType]));
+  if (selection.category.length > 0) parts.push(encodeValues(GROUP_PREFIX.category, selection.category));
+  if (selection.industry.length > 0) parts.push(encodeValues(GROUP_PREFIX.industry, selection.industry));
+  if (selection.street.length > 0) parts.push(encodeValues(GROUP_PREFIX.street, selection.street));
+  return parts.join(GROUP_SEP);
 }
 
 export function parseFilter(raw: string): FilterSelection {
   const out = createEmptySelection();
   if (!raw) return out;
-  const segments = raw.split(';');
+  const segments = splitEscaped(raw, GROUP_SEP);
   for (let i = 0; i < segments.length; i += 1) {
-    const tokens = segments[i].split('.');
-    const group = PREFIX_GROUP[tokens[0]];
+    const tokens = splitEscaped(segments[i], VALUE_SEP);
+    const head = tokens[0];
+    const dot = head.indexOf('.');
+    const prefix = dot >= 0 ? head.substring(0, dot) : head;
+    const group = PREFIX_GROUP[prefix];
     if (!group) continue;
-    const values = tokens.slice(1).filter(function (token) { return token.length > 0; });
+    const rawValues: string[] = [];
+    if (dot >= 0) rawValues.push(head.substring(dot + 1));
+    for (let j = 1; j < tokens.length; j += 1) rawValues.push(tokens[j]);
+    const values = rawValues
+      .map(unescapeValue)
+      .filter(function (token) { return token.length > 0; });
     if (group === 'resourceType') {
       out.resourceType = values[0] || '';
     } else if (group === 'category') {
@@ -102,7 +163,7 @@ export function fromPageParams(params: Record<string, string | undefined>): Filt
 
 export function buildSharePath(basePath: string, selection: FilterSelection): string {
   const serialized = serializeFilter(selection);
-  return serialized ? basePath + '?f=' + serialized : basePath;
+  return serialized ? basePath + '?f=' + encodeURIComponent(serialized) : basePath;
 }
 
 export function selectionEquals(a: FilterSelection, b: FilterSelection): boolean {

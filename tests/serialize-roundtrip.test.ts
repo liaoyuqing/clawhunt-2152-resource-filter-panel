@@ -23,11 +23,30 @@ const sample: FilterSelection = {
 describe('AC3 filter state serialises into page parameters and restores fully', function () {
   it('round-trips every group through serialize and parse', function () {
     const serialized = serializeFilter(sample);
-    expect(serialized).toBe('rt.meeting_room;cat.space_rental.event_planning;ind.digital_economy.smart_manufacturing;st.yunxi_street.wangjiang_street');
+    expect(serialized).toBe('rt.meeting_room;cat.space_rental|event_planning;ind.digital_economy|smart_manufacturing;st.yunxi_street|wangjiang_street');
     const restored = parseFilter(serialized);
     expect(restored).toEqual(sample);
     expect(JSON.stringify(restored)).toBe(JSON.stringify(sample));
     expect(selectionEquals(restored, sample)).toBe(true);
+  });
+
+  it('keeps values that contain the separators intact through escape and unescape', function () {
+    const tricky: FilterSelection = {
+      resourceType: 'meeting|room',
+      category: ['brand|service', 'a;b', 'c\\d'],
+      industry: [],
+      street: [],
+    };
+    const serialized = serializeFilter(tricky);
+    expect(serialized).toBe('rt.meeting\\|room;cat.brand\\|service|a\\;b|c\\\\d');
+    expect(parseFilter(serialized)).toEqual(tricky);
+    expect(fromPageParams(toPageParams(tricky))).toEqual(tricky);
+    expect(parseFilter('cat.a\\|b;ind.c\\;d')).toEqual({
+      resourceType: '',
+      category: ['a|b'],
+      industry: ['c;d'],
+      street: [],
+    });
   });
 
   it('round-trips through page parameters, including an encoded value', function () {
@@ -45,7 +64,7 @@ describe('AC3 filter state serialises into page parameters and restores fully', 
     expect(sharePath.indexOf('pages/resource-list/index?f=')).toBe(0);
     const query = sharePath.split('?')[1];
     const pair = query.split('&')[0];
-    const value = pair.substring(pair.indexOf('=') + 1);
+    const value = decodeURIComponent(pair.substring(pair.indexOf('=') + 1));
     expect(parseFilter(value)).toEqual(sample);
   });
 
@@ -59,7 +78,7 @@ describe('AC3 filter state serialises into page parameters and restores fully', 
   it('drops unknown share-link values and enforces the industry and street caps', function () {
     const groups = buildFacets(createEmptySelection(), RESOURCES).groups;
     const dirty = parseFilter(
-      'rt.live_studio;cat.space_rental.unknown_cat;ind.digital_economy.smart_manufacturing.modern_finance.cultural_creative.green_energy.biomedicine;st.yunxi_street.wangjiang_street.qingshan_street.jinping_street.lingang_street.haizhou_street.wutong_street.donghu_street.beishan_street.nanhu_street.xingang_street'
+      'rt.live_studio;cat.space_rental|unknown_cat;ind.digital_economy|smart_manufacturing|modern_finance|cultural_creative|green_energy|biomedicine;st.yunxi_street|wangjiang_street|qingshan_street|jinping_street|lingang_street|haizhou_street|wutong_street|donghu_street|beishan_street|nanhu_street|xingang_street'
     );
     const clean = sanitizeSelection(dirty, groups);
     expect(clean.resourceType).toBe('live_studio');

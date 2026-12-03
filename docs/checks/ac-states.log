@@ -5,9 +5,11 @@ AC1	0 数量置灰	count 为 0 且未选中的选项呈灰态，点击不改变�
 AC1	计数随条件联动	选择 共享工位 + 数字经济 后其它分组计数按新条件重算，页脚总数变为 7	页脚 查看 7 条资源，已选 2 项；品牌服务 3、政策咨询 3、人才服务 1、云溪街道 2、海州街道 1 等计数重算	docs/evidence/ac1-zero-count-disabled.png
 AC1	已选条件条	列表顶部横向滚动可关闭标签，角标显示条件数，删除即刷新	5 个标签 会议室 / 空间租赁 / 品牌服务 / 数字经济 / 云溪街道，角标 5，右端 清空 可点	docs/evidence/ac1-selected-bar.png
 AC1	列表结果与刷新	条件映射到列表并记录刷新次数与最近触发原因	列表 3 条，页脚 列表刷新 1 次 · 最近触发 load	docs/evidence/ac1-selected-bar.png
+AC1	分享链接还原	f 参数进入模拟器后条件条、角标、列表与分享前一致	条件条 5 个标签（会议室 / 空间租赁 / 品牌服务 / 数字经济 / 云溪街道），筛选角标 5，列表 3 条，共 3 条可用资源	docs/evidence/ac1-selected-bar.png
 AC2	删除一个已选标签	store 条件数 -1，刷新回调恰好 +1，标签条 -1	断言：条件 3→2，回调 1 次且 reason 为 remove-tag，chips 3→2，列表 total 7→3；重复删除同一值返回 false 且回调不再增加	tests/tag-removal-refresh.test.ts；docs/checks/unit-tests.log
-AC3	序列化往返	序列化后再反序列化，对象深比较相等	序列化串 rt.meeting_room;cat.space_rental.event_planning;ind.digital_economy.smart_manufacturing;st.yunxi_street.wangjiang_street 往返后 JSON.stringify 相等；页面参数经 encodeURIComponent 再解码同样相等	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
+AC3	序列化往返	序列化后再反序列化，对象深比较相等	序列化串 rt.meeting_room;cat.space_rental|event_planning;ind.digital_economy|smart_manufacturing;st.yunxi_street|wangjiang_street 往返后 JSON.stringify 相等；页面参数经 encodeURIComponent 再解码同样相等	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
 AC3	分享路径与空值	分享路径可解析还原；空条件的空串往返仍为空	buildSharePath 产出的 f 参数解析后与原对象相等；空选择序列化为空串并往返为空对象	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
+AC3	含分隔符取值	取值内含 `\`、`|`、`;` 时序列化再解析仍深比较相等	meeting|room / brand|service / a;b / c\d 往返后 toEqual 成立；解析 cat.a\|b;ind.c\;d 得到 category ['a|b']、industry ['c;d']	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
 AC3	脏值裁剪	未知取值被丢弃，行业裁到 5、街道裁到 10	sanitizeSelection 丢弃 unknown_cat，行业保留前 5 个并移除 biomedicine，街道保留前 10 个并移除 xingang_street	tests/serialize-roundtrip.test.ts；docs/checks/unit-tests.log
 补充	300ms 防抖	299ms 不请求，300ms 请求一次，连点只保留最后一次	假时钟下 299ms 请求次数 0、300ms 为 1；连点 3 次后请求 1 次且参数为最后点击值；flush 立即执行、cancel 后不执行	tests/facets-debounce.test.ts；docs/checks/unit-tests.log
 补充	上限 5 / 10	行业第 6 个、街道第 11 个被拦截	toggle 返回 blocked=limit，选择数量停在 5 / 10；资源类型再次点击同一值则清空	tests/selection-limits.test.ts；docs/checks/unit-tests.log
